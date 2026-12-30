@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CINEMATCH — A Movie Recommender System</title>
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+<div class="app">
+
+  <!-- ============ NAV RAIL ============ -->
+  <aside class="nav">
+    <div class="brand">
+      <span class="glyph">🎬</span>
+      <div>
+        <div class="logo">CINEMATCH</div>
+        <div class="sub">MOVIELENS 1M · RECOMMENDER</div>
+      </div>
+    </div>
+    <nav class="menu" id="menu" aria-label="Dashboard sections">
+      <button data-tab="ratings" class="active"><span class="mi">⭐</span>Ratings</button>
+      <button data-tab="catalog"><span class="mi">🎞️</span>Catalog</button>
+      <button data-tab="models"><span class="mi">📊</span>Models</button>
+      <button data-tab="tuning"><span class="mi">🎛️</span>Tuning</button>
+      <button data-tab="recs"><span class="mi">🍿</span>Recommendations</button>
+      <button data-tab="embed"><span class="mi">🌌</span>Embeddings</button>
+      <button data-tab="diag"><span class="mi">⚖️</span>Diagnostics</button>
+    </nav>
+    <div class="railfoot">
+      <div class="ring">
+        <svg width="112" height="112" aria-hidden="true">
+          <circle class="track" cx="56" cy="56" r="47" stroke-width="10" fill="none"/>
+          <circle id="ringArc" cx="56" cy="56" r="47" stroke="url(#rg)" stroke-width="10"
+                  fill="none" stroke-linecap="round" stroke-dasharray="295.3" stroke-dashoffset="295.3"
+                  style="transition:stroke-dashoffset .9s ease"/>
+          <defs>
+            <linearGradient id="rg" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#86a4cc"/><stop offset="1" stop-color="#7ab8ab"/>
+            </linearGradient>
+          </defs>
+        </svg>
+        <div class="rc"><b id="ringVal">+0%</b><span>nDCG@10 lift<br>vs Popular</span></div>
+      </div>
+      <div class="railstat" id="railStat"></div>
+    </div>
+  </aside>
+
+  <!-- ============ MAIN ============ -->
+  <main class="main">
+    <div class="header">
+      <div>
+        <h1>A Movie Recommender System</h1>
+        <div class="desc">Biased matrix factorization trained with hand-written SGD on MovieLens 1M — rating prediction (RMSE / MAE) and Top-10 ranking, evaluated on a time-aware split against honest baselines.</div>
+      </div>
+      <div class="pills" id="pills"></div>
+    </div>
+
+    <div class="kpis" id="kpis"></div>
+
+    <div class="tabwrap">
+
+      <!-- RATINGS -->
+      <section class="tab active" id="t-ratings">
+        <div class="card"><h3>How people rate</h3>
+          <p class="cap" id="capRating"></p>
+          <div class="chartbox"><canvas id="c_rating"></canvas></div></div>
+        <div class="card"><h3>Ratings volume over time</h3>
+          <p class="cap">A burst in 2000, then a long collection tail until early 2003.</p>
+          <div class="chartbox"><canvas id="c_time"></canvas></div></div>
+        <div class="card"><h3>User activity (log-spaced bins)</h3>
+          <p class="cap" id="capActivity"></p>
+          <div class="chartbox"><canvas id="c_activity"></canvas></div></div>
+        <div class="card span-all"><h3>Time-aware per-user split (80 / 10 / 10)</h3>
+          <p class="cap">For every user, ratings are sorted by time: the oldest 80% train the model, the next 10% tune it (k, λ, early stopping), the newest 10% are touched once for the final test. No random split.</p>
+          <div id="splitBar"></div></div>
+      </section>
+
+      <!-- CATALOG -->
+      <section class="tab" id="t-catalog">
+        <div class="card"><h3>The popularity long tail</h3>
+          <p class="cap" id="capTail"></p>
+          <div class="chartbox tall"><canvas id="c_longtail"></canvas></div></div>
+        <div class="card"><h3>Most common genres</h3>
+          <p class="cap">Drama and Comedy dominate the catalogue (3,883 titles).</p>
+          <div class="chartbox tall"><canvas id="c_gcommon"></canvas></div></div>
+        <div class="card"><h3>Mean rating by genre</h3>
+          <p class="cap">Prestige genres rate highest; bars below the overall mean are tinted differently.</p>
+          <div class="chartbox tall"><canvas id="c_gmean"></canvas></div></div>
+        <div class="card span-all"><h3>Cumulative concentration (Lorenz-style)</h3>
+          <p class="cap">Share of all ratings captured as movies are added from most to least popular.</p>
+          <div class="chartbox"><canvas id="c_cum"></canvas></div></div>
+      </section>
+
+      <!-- MODELS -->
+      <section class="tab" id="t-models">
+        <div class="card"><h3>Rating prediction — test error</h3>
+          <p class="cap">RMSE and MAE on the held-out newest 10% of each user (lower is better).</p>
+          <div class="chartbox"><canvas id="c_rmse"></canvas></div></div>
+        <div class="card"><h3>Top-10 ranking — test quality</h3>
+          <p class="cap">Recall@10 and nDCG@10 over 5,821 test users, full ranking, relevant = held-out rating ≥ 4.</p>
+          <div class="chartbox"><canvas id="c_rank"></canvas></div></div>
+        <div class="card"><h3>Rating-prediction scorecard</h3>
+          <div class="tblwrap" id="tblRating"></div>
+          <p class="note-line" id="noteRating"></p></div>
+        <div class="card"><h3>Top-10 ranking scorecard</h3>
+          <div class="tblwrap" id="tblRank"></div>
+          <p class="note-line" id="noteRank"></p></div>
+      </section>
+
+      <!-- TUNING -->
+      <section class="tab" id="t-tuning">
+        <div class="card"><h3>Grid search — validation RMSE</h3>
+          <p class="cap">k ∈ {10, 20, 50, 100} × λ ∈ {0.01, 0.02, 0.05, 0.1}, γ = 0.01, early stopping. Greener = lower error.</p>
+          <div id="heatRmse"></div></div>
+        <div class="card"><h3>Grid search — validation nDCG@10</h3>
+          <p class="cap">The same runs scored as a ranker. Greener = higher nDCG — the best cell is in a different corner.</p>
+          <div id="heatNdcg"></div></div>
+        <div class="card"><h3>Learning-rate schedules</h3>
+          <p class="cap">k = 50, λ = 0.05, 40 epochs. Larger constant steps over-fit sooner; a decaying step is most robust.</p>
+          <div class="tblwrap" id="tblLr"></div></div>
+        <div class="card"><h3>Effect of data sparsity</h3>
+          <p class="cap">Test RMSE when training only on the oldest fraction of each user's history.</p>
+          <div class="chartbox"><canvas id="c_sparse"></canvas></div></div>
+        <div class="card"><h3>PureSVD — choosing the rank k</h3>
+          <p class="cap">Validation Recall@10 and nDCG@10 for the ranking-oriented SVD of the raw rating matrix.</p>
+          <div class="chartbox"><canvas id="c_pure"></canvas></div></div>
+        <div class="card"><h3>What the tuning shows</h3>
+          <div class="bias-note" id="tuningNote"></div></div>
+      </section>
+
+      <!-- RECOMMENDATIONS -->
+      <section class="tab" id="t-recs">
+        <div class="card"><h3>Personalized Top-10</h3>
+          <div class="ctrlrow">
+            <label for="userSel">User</label><select id="userSel"></select>
+            <label for="modelSel">Model</label><select id="modelSel"></select>
+            <span class="rbadge" id="userMeta"></span>
+          </div>
+          <div class="subhead">This user's top-rated films (train + validation)</div>
+          <div class="liked" id="likedBox"></div>
+          <div class="subhead">Recommended for them</div>
+          <ol class="reclist" id="recList"></ol>
+          <p class="note-line" id="heldNote"></p>
+        </div>
+        <div class="card"><h3>Similar movies (nearest neighbours in factor space)</h3>
+          <div class="ctrlrow">
+            <label for="movieSel">Pick a film</label><select id="movieSel"></select>
+          </div>
+          <p class="cap" id="simCap"></p>
+          <ol class="reclist" id="simList"></ol>
+        </div>
+      </section>
+
+      <!-- EMBEDDINGS -->
+      <section class="tab" id="t-embed">
+        <div class="card"><h3>Movie latent-factor map</h3>
+          <p class="cap" id="embCap"></p>
+          <div class="ctrlrow">
+            <label>Model</label>
+            <div class="seg" id="segModel">
+              <button data-v="k10" class="on">k = 10 (selected)</button>
+              <button data-v="k50">k = 50</button>
+            </div>
+            <label>Projection</label>
+            <div class="seg" id="segProj">
+              <button data-v="tsne" class="on">t-SNE</button>
+              <button data-v="pca">PCA</button>
+            </div>
+          </div>
+          <div class="gfilter" id="gfilter"></div>
+          <div class="chartbox xl"><canvas id="c_embed"></canvas></div>
+          <p class="note-line" id="embNote"></p></div>
+      </section>
+
+      <!-- DIAGNOSTICS -->
+      <section class="tab" id="t-diag">
+        <div class="card"><h3>Catalogue coverage</h3>
+          <p class="cap">Share of the catalogue that appears in at least one user's Top-10.</p>
+          <div class="chartbox"><canvas id="c_cov"></canvas></div></div>
+        <div class="card"><h3>Where the recommendations come from</h3>
+          <p class="cap">Share of recommended slots on tail movies (bottom 80%) and on films with fewer than 50 ratings.</p>
+          <div class="chartbox"><canvas id="c_tail"></canvas></div></div>
+        <div class="card"><h3>Error by user activity</h3>
+          <p class="cap">Test RMSE by number of train + validation ratings of the user (axis starts at 0.7).</p>
+          <div class="chartbox"><canvas id="c_csUser"></canvas></div></div>
+        <div class="card"><h3>Error by item popularity</h3>
+          <p class="cap">Test RMSE by number of train + validation ratings of the movie (axis starts at 0.7).</p>
+          <div class="chartbox"><canvas id="c_csItem"></canvas></div></div>
+        <div class="card span-all"><h3>Popularity-bias metrics (Top-10 lists of the same 5,821 users)</h3>
+          <div class="tblwrap" id="tblBias"></div></div>
+        <div class="card span-all"><h3>The honesty section</h3>
+          <div class="bias-note" id="biasNote"></div>
+          <div class="metric-strip">
+            <div class="ms"><div class="l">PureSVD coverage</div><div class="v" id="msCov">—</div></div>
+            <div class="ms"><div class="l">Eval users</div><div class="v" id="msUsers">—</div></div>
+            <div class="ms"><div class="l">Sparsity</div><div class="v" id="msSpar">—</div></div>
+            <div class="ms"><div class="l">Unseen-item test ratings</div><div class="v" id="msCold">—</div></div>
+          </div>
+        </div>
+      </section>
+
+    </div>
+    <div class="src">Data: MovieLens 1M (GroupLens) · all numbers produced by notebooks 01–04 (seed 42)</div>
+  </main>
+</div>
+
+<script src="js/chart.umd.js"></script>
+<script src="js/data.js"></script>
+<script src="js/charts.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
