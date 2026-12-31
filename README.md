@@ -4,8 +4,8 @@
 
 | | |
 |---|---|
-| **Group number / leader** | [Group number] / [Leader] |
-| **Members** (first name, last name, student ID) | _to fill_ |
+| **Group number / leader** | [Group number] / Chaaraoui Nada |
+| **Members** (first name, last name, student ID) | Chaaraoui Nada (leader, 232335476403), Mohammedi Zahra Malika Olaa (232335346409) |
 | **Project** | P3 — Biased Matrix Factorization (SVD / FunkSVD) · FACILE · CLASSIQUE |
 | **Dataset** | MovieLens 1M (see `data/dataset_links.md`) |
 
