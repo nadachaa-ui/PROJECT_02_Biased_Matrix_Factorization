@@ -1,4 +1,4 @@
-# Project 3 — Biased Matrix Factorization (SVD / FunkSVD) on MovieLens 1M
+  # Project 3 — Biased Matrix Factorization (SVD / FunkSVD) on MovieLens 1M
 
 *Machine Learning — Recommendation Systems 2026–2027 · Prof. A. Moussaoui · 4th year AI Engineering · Univ. Ferhat Abbas Sétif 1*
 
@@ -116,3 +116,10 @@ item cold-start is only 0.03 % of test ratings, so it is discussed rather than s
 ## Tools used (declaration required by the course rules)
 This code adaptation was produced with the help of an LLM assistant (Claude, Anthropic). The group must review it, understand every
 cell, and declare the tool in the "Tools Used" section of the report.
+## Contributors
+
+We welcome contributions to this project.
+
+### Contributors
+
+- **nadacha-ui** — Project documentation and improvements.
